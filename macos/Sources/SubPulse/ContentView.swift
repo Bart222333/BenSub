@@ -314,7 +314,7 @@ struct ContentView: View {
                         provider: provider,
                         snapshot: store.apiState.snapshot(for: provider),
                         hasKey: !store.apiState.apiKey(for: provider).isEmpty,
-                        isRefreshing: store.isRefreshingApi,
+                        isRefreshing: store.refreshingApiProviders.contains(provider),
                         accentColor: accentColor,
                         isExpanded: ui.expandedApiProvider == provider,
                         onToggleExpand: {
@@ -325,7 +325,7 @@ struct ContentView: View {
                         onOpenSettings: {
                             withAnimation(.snappy(duration: 0.2)) { ui.activePanel = .settings }
                         },
-                        onRefresh: { Task { await store.refreshApiUsage() } }
+                        onRefresh: { Task { await store.refreshApiUsage(provider: provider) } }
                     )
                 }
             }
@@ -608,6 +608,34 @@ struct SubscriptionFormView: View {
     let onSave: () -> Void
     let onCancel: () -> Void
 
+    private var urlValidationError: String? {
+        let trimmed = ui.formURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        guard let url = URL(string: trimmed),
+              let scheme = url.scheme?.lowercased(),
+              (scheme == "http" || scheme == "https"),
+              let host = url.host, !host.isEmpty else {
+            return "请输入有效的 http:// 或 https:// 订阅链接"
+        }
+        return nil
+    }
+
+    private var resetDayValidationError: String? {
+        let trimmed = ui.formResetDayText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        guard let v = Int(trimmed), (1...31).contains(v) else {
+            return "重置日需为 1–31 之间的整数"
+        }
+        return nil
+    }
+
+    private var canSave: Bool {
+        !ui.formName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !ui.formURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && urlValidationError == nil
+            && resetDayValidationError == nil
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(isEditing ? "编辑订阅" : "添加订阅")
@@ -627,6 +655,11 @@ struct SubscriptionFormView: View {
                     .foregroundStyle(.secondary)
                 TextField("https://...", text: $ui.formURL)
                     .textFieldStyle(.roundedBorder)
+                if let err = urlValidationError {
+                    Text(err)
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(AppTheme.criticalRed)
+                }
             }
 
             VStack(alignment: .leading, spacing: 4) {
@@ -664,6 +697,11 @@ struct SubscriptionFormView: View {
                     .foregroundStyle(.secondary)
                 TextField("留空表示不设置", text: $ui.formResetDayText)
                     .textFieldStyle(.roundedBorder)
+                if let err = resetDayValidationError {
+                    Text(err)
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(AppTheme.criticalRed)
+                }
             }
 
             HStack {
@@ -673,7 +711,7 @@ struct SubscriptionFormView: View {
                 Button("保存并拉取", action: onSave)
                     .buttonStyle(.borderedProminent)
                     .tint(accentColor)
-                    .disabled(ui.formName.trimmingCharacters(in: .whitespaces).isEmpty || ui.formURL.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .disabled(!canSave)
                     .keyboardShortcut(.defaultAction)
             }
             .padding(.top, 4)
@@ -944,10 +982,16 @@ struct SettingsView: View {
                     Button {
                         ui.checkingUpdate = true
                         ui.updateStatus = nil
+                        ui.foundRelease = nil
                         Task {
                             do {
+                                #if arch(arm64)
+                                let assetName = "SubPulse-arm64.app.zip"
+                                #else
+                                let assetName = "SubPulse-Universal.app.zip"
+                                #endif
                                 let rel = try await UpdateChecker.fetchLatestRelease(
-                                    assetName: "SubPulse-macOS.zip",
+                                    assetName: assetName,
                                     userAgent: "Mozilla/5.0 SubPulse-macOS"
                                 )
                                 if UpdateChecker.isNewer(remote: rel.version, local: UpdateChecker.currentVersion) {
@@ -957,7 +1001,7 @@ struct SettingsView: View {
                                     ui.updateStatus = "已是最新版本（v\(UpdateChecker.currentVersion)）"
                                 }
                             } catch {
-                                ui.updateStatus = "检查更新失败"
+                                ui.updateStatus = "检查更新失败：\(error.localizedDescription)"
                             }
                             ui.checkingUpdate = false
                         }

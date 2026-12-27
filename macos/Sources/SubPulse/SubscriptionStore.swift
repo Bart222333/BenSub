@@ -64,7 +64,8 @@ final class SubscriptionStore: ObservableObject {
             }
         }
     }
-    @Published var isRefreshingApi: Bool = false
+    @Published var refreshingApiProviders: Set<ApiProvider> = []
+    var isRefreshingApi: Bool { !refreshingApiProviders.isEmpty }
 
     @Published var themePreset: ThemePreset {
         didSet {
@@ -106,6 +107,7 @@ final class SubscriptionStore: ObservableObject {
     @Published var launchAtLogin: Bool = false
 
     private var timer: Timer?
+    private var wakeObserver: NSObjectProtocol?
     private let storageURL: URL
     private var lastAutoRefreshDate: Date?
 
@@ -153,9 +155,24 @@ final class SubscriptionStore: ObservableObject {
         load()
         reconcilePrimaryID()
         restartTimer()
+        observeSystemWake()
 
         if !items.isEmpty || apiState.hasAnyKey {
             Task { await refreshAll() }
+        }
+    }
+
+    private func observeSystemWake() {
+        wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.refreshInterval != .manual else { return }
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                self.refreshIfNeeded(minIntervalSeconds: 60)
+            }
         }
     }
 
@@ -338,42 +355,55 @@ final class SubscriptionStore: ObservableObject {
         Task { await refreshApiUsage() }
     }
 
-    func refreshApiUsage() async {
-        guard apiState.hasAnyKey, !isRefreshingApi else { return }
-        isRefreshingApi = true
-        defer { isRefreshingApi = false }
+    func refreshApiUsage(provider onlyProvider: ApiProvider? = nil) async {
+        let targets = onlyProvider.map { [$0] } ?? ApiProvider.allCases
+        let activeProviders = targets.filter { !apiState.apiKey(for: $0).isEmpty && !refreshingApiProviders.contains($0) }
+        guard !activeProviders.isEmpty else { return }
 
-        for provider in ApiProvider.allCases {
-            let key = apiState.apiKey(for: provider)
-            guard !key.isEmpty else { continue }
-            var snapshot = apiState.snapshot(for: provider)
-            do {
-                switch provider {
-                case .wokey:
-                    let result = try await ApiUsageFetcher.shared.fetchWokey(apiKey: key)
-                    snapshot.currency = ApiProvider.wokey.currency
-                    snapshot.totalUsed = result.usage?.totalUsd ?? snapshot.totalUsed
-                    snapshot.requestCount = result.usage?.requestCount ?? snapshot.requestCount
-                    snapshot.inputTokens = result.usage?.inputTokens ?? snapshot.inputTokens
-                    snapshot.outputTokens = result.usage?.outputTokens ?? snapshot.outputTokens
-                    snapshot.todayUsed = result.keyUsage?.todayUsed ?? snapshot.todayUsed
-                    snapshot.weeklyUsed = result.keyUsage?.weeklyUsed ?? snapshot.weeklyUsed
-                    snapshot.monthlyUsed = result.keyUsage?.monthlyUsed ?? snapshot.monthlyUsed
-                    snapshot.applyBalance(result.balance.availableUsd)
-                case .deepseek:
-                    let info = try await ApiUsageFetcher.shared.fetchDeepSeek(apiKey: key)
-                    snapshot.currency = info.currency
-                    snapshot.isAvailable = info.isAvailable
-                    snapshot.applyBalance(info.totalBalance)
+        for p in activeProviders {
+            refreshingApiProviders.insert(p)
+        }
+
+        await withTaskGroup(of: (ApiProvider, ApiUsageSnapshot).self) { group in
+            for provider in activeProviders {
+                let key = apiState.apiKey(for: provider)
+                let baseSnapshot = apiState.snapshot(for: provider)
+                group.addTask {
+                    var snapshot = baseSnapshot
+                    do {
+                        switch provider {
+                        case .wokey:
+                            let result = try await ApiUsageFetcher.shared.fetchWokey(apiKey: key)
+                            snapshot.currency = ApiProvider.wokey.currency
+                            snapshot.totalUsed = result.usage?.totalUsd ?? snapshot.totalUsed
+                            snapshot.requestCount = result.usage?.requestCount ?? snapshot.requestCount
+                            snapshot.inputTokens = result.usage?.inputTokens ?? snapshot.inputTokens
+                            snapshot.outputTokens = result.usage?.outputTokens ?? snapshot.outputTokens
+                            snapshot.todayUsed = result.keyUsage?.todayUsed ?? snapshot.todayUsed
+                            snapshot.weeklyUsed = result.keyUsage?.weeklyUsed ?? snapshot.weeklyUsed
+                            snapshot.monthlyUsed = result.keyUsage?.monthlyUsed ?? snapshot.monthlyUsed
+                            snapshot.applyBalance(result.balance.availableUsd)
+                        case .deepseek:
+                            let info = try await ApiUsageFetcher.shared.fetchDeepSeek(apiKey: key)
+                            snapshot.currency = info.currency
+                            snapshot.isAvailable = info.isAvailable
+                            snapshot.applyBalance(info.totalBalance)
+                        }
+                    } catch {
+                        // 刷新失败保留上次数据，仅记录错误状态
+                        snapshot.lastError = error.localizedDescription
+                        snapshot.lastUpdated = Date()
+                    }
+                    return (provider, snapshot)
                 }
-            } catch {
-                // 刷新失败保留上次数据，仅记录错误状态
-                snapshot.lastError = error.localizedDescription
-                snapshot.lastUpdated = Date()
             }
-            var next = apiState
-            next.setSnapshot(snapshot, for: provider)
-            apiState = next
+
+            for await (provider, snapshot) in group {
+                var next = apiState
+                next.setSnapshot(snapshot, for: provider)
+                apiState = next
+                refreshingApiProviders.remove(provider)
+            }
         }
     }
 
