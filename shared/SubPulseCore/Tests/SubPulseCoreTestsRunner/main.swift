@@ -124,12 +124,56 @@ do {
     expect(item.daysUntilReset(now: feb10) == 18, "2 月 10 日距 31 号（钳位至 28 日）应为 18 天")
 }
 
-// MARK: - 5. 版本比较测试
+// MARK: - 5. 版本比较与公开清单解析测试
 
 do {
     expect(UpdateChecker.isNewer(remote: "v1.4.0", local: "1.3.0"), "1.4.0 > 1.3.0")
     expect(!UpdateChecker.isNewer(remote: "1.3.0", local: "1.3.0"), "1.3.0 == 1.3.0")
     expect(!UpdateChecker.isNewer(remote: "1.2.9", local: "1.3.0"), "1.2.9 < 1.3.0")
+    expect(!UpdateChecker.isNewer(remote: "网络请求失败", local: "1.7.0"), "非法版本号不应误判为新版")
+
+    // 优先读取 apps["BenSub"] 与平台直链字段
+    let manifestWithDirect = Data(#"""
+    {
+      "schema": 1,
+      "apps": {
+        "BenSub": {
+          "version": "1.7.0",
+          "notes": "更名 BenSub",
+          "download_url": "https://github.com/Bart222333/app-updates/releases",
+          "macos_arm64_url": "https://github.com/Bart222333/app-updates/releases/download/BenSub-v1.7.0/BenSub-arm64.app.zip",
+          "ipa_url": "https://github.com/Bart222333/app-updates/releases/download/BenSub-v1.7.0/BenSub.ipa"
+        },
+        "SubPulse": {
+          "version": "1.6.3",
+          "download_url": "https://github.com/Bart222333/SubPulse/releases"
+        }
+      }
+    }
+    """#.utf8)
+    let armRel = try UpdateChecker.parseManifest(data: manifestWithDirect, assetName: "BenSub-arm64.app.zip")
+    expect(armRel.version == "1.7.0", "应优先读取 apps[BenSub] 的版本号")
+    expect(armRel.notes == "更名 BenSub", "应读取 notes")
+    expect(armRel.downloadURL.hasSuffix("/BenSub-arm64.app.zip"), "有 macos_arm64_url 时应优先使用平台直链")
+    let univFallbackToDownload = try UpdateChecker.parseManifest(data: manifestWithDirect, assetName: "BenSub-Universal.app.zip")
+    expect(univFallbackToDownload.downloadURL == "https://github.com/Bart222333/app-updates/releases", "无对应平台直链时应回退 download_url")
+
+    // 兼容回退 apps["SubPulse"] 以及无 download_url 时回退 app-updates 默认资产路径
+    let manifestLegacyOnly = Data(#"""
+    {
+      "schema": 1,
+      "apps": {
+        "SubPulse": {
+          "version": "v1.6.4",
+          "notes": "旧键名兼容"
+        }
+      }
+    }
+    """#.utf8)
+    let legacyRel = try UpdateChecker.parseManifest(data: manifestLegacyOnly, assetName: "BenSub.ipa")
+    expect(legacyRel.version == "1.6.4", "无 BenSub 时应回退读取 SubPulse")
+    expect(legacyRel.downloadURL == "https://github.com/Bart222333/app-updates/releases/download/BenSub-v1.6.4/BenSub.ipa",
+           "无平台直链和 download_url 时应回退 app-updates 默认资产直链")
 }
 
 // MARK: - 6. WebDAV AES-256-GCM 加解密测试

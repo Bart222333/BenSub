@@ -212,9 +212,46 @@ class SubPulseUnitTest {
     }
 
     @Test
-    fun versionComparison_works() {
+    fun versionComparison_andManifestParsing_works() {
         assertTrue(UpdateChecker.isNewerVersion("v1.4.0", "1.3.0"))
         assertFalse(UpdateChecker.isNewerVersion("1.3.0", "1.3.0"))
         assertFalse(UpdateChecker.isNewerVersion("1.2.9", "1.3.0"))
+        assertFalse(UpdateChecker.isNewerVersion("网络请求失败", "1.7.0"))
+
+        val directJson = """
+            {
+              "schema": 1,
+              "apps": {
+                "BenSub": {
+                  "version": "1.7.0",
+                  "notes": "三端更名 BenSub",
+                  "download_url": "https://github.com/Bart222333/app-updates/releases",
+                  "apk_url": "https://github.com/Bart222333/app-updates/releases/download/BenSub-v1.7.0/BenSub.apk"
+                },
+                "SubPulse": {
+                  "version": "1.6.3"
+                }
+              }
+            }
+        """.trimIndent()
+        val rel = UpdateChecker.parseManifest(directJson)
+        assertEquals("1.7.0", rel.version)
+        assertEquals("三端更名 BenSub", rel.notes)
+        assertEquals("https://github.com/Bart222333/app-updates/releases/download/BenSub-v1.7.0/BenSub.apk", rel.apkDownloadUrl)
+        assertEquals("https://github.com/Bart222333/app-updates/releases", rel.htmlUrl)
+
+        val fallbackJson = """
+            {
+              "schema": 1,
+              "apps": {
+                "SubPulse": {
+                  "version": "v1.6.5"
+                }
+              }
+            }
+        """.trimIndent()
+        val legacy = UpdateChecker.parseManifest(fallbackJson)
+        assertEquals("1.6.5", legacy.version)
+        assertEquals("https://github.com/Bart222333/app-updates/releases/download/BenSub-v1.6.5/BenSub.apk", legacy.apkDownloadUrl)
     }
 }

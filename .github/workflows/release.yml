@@ -1,4 +1,4 @@
-name: Release SubPulse (Android + iOS + macOS)
+name: Release BenSub (Android + iOS + macOS)
 
 on:
   push:
@@ -50,11 +50,11 @@ jobs:
           fi
           chmod +x gradlew
           ./gradlew testDebugUnitTest assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk SubPulse.apk
+          cp app/build/outputs/apk/release/app-release.apk BenSub.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: SubPulse-Android
-          path: android/SubPulse.apk
+          name: BenSub-Android
+          path: android/BenSub.apk
 
   build-ios:
     needs: [verify-version]
@@ -80,11 +80,11 @@ jobs:
             build
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/SubPulse.app Payload/
-          zip -qry SubPulse.ipa Payload
+          zip -qry BenSub.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
-          name: SubPulse-iOS
-          path: ios/SubPulse.ipa
+          name: BenSub-iOS
+          path: ios/BenSub.ipa
 
   build-macos:
     needs: [verify-version]
@@ -94,16 +94,17 @@ jobs:
       - name: Run SubPulseCore unit tests
         working-directory: shared/SubPulseCore
         run: swift run SubPulseCoreTestsRunner
-      - name: Build macOS app
+      - name: Build macOS app (arm64 + Universal)
         run: |
           chmod +x macos/build_app.sh
-          ./macos/build_app.sh
-          cd dist
-          zip -qry SubPulse-macOS.zip SubPulse.app
+          ./macos/build_app.sh all
+          ls -lh dist/BenSub-arm64.app.zip dist/BenSub-Universal.app.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: SubPulse-macOS
-          path: dist/SubPulse-macOS.zip
+          name: BenSub-macOS
+          path: |
+            dist/BenSub-arm64.app.zip
+            dist/BenSub-Universal.app.zip
 
   publish-release:
     needs: [build-android, build-ios, build-macos]
@@ -121,6 +122,6 @@ jobs:
           TAG="${GITHUB_REF_NAME}"
           gh release create "$TAG" release-assets/* \
             --repo "${{ github.repository }}" \
-            --title "SubPulse $TAG" \
+            --title "BenSub $TAG" \
             --generate-notes \
             --latest

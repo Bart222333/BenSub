@@ -10,12 +10,15 @@ DISPLAY_NAME="BenSub"
 
 # 从根目录 VERSION 读取统一版本号
 source "$ROOT_DIR/VERSION"
-VERSION_NAME="${VERSION_NAME:-1.4.0}"
-VERSION_CODE="${VERSION_CODE:-5}"
+VERSION_NAME="${VERSION_NAME:-1.7.0}"
+VERSION_CODE="${VERSION_CODE:-11}"
 
-MODE="${1:-native}" # native | arm64 | universal | all
+MODE="${1:-all}" # native | arm64 | universal | all
 
 mkdir -p "$DIST_DIR" "$STAGE_DIR"
+# 彻底清理历史旧名 SubPulse* 产物，防止新旧包并存
+rm -rf "$DIST_DIR"/SubPulse* "$DIST_DIR/${DISPLAY_NAME}-Universal.app"
+
 cd "$SCRIPT_DIR"
 
 build_arch() {
@@ -31,7 +34,7 @@ package_bundle() {
     local binary_path="$1"
     local app_bundle="$2"
 
-    echo "==> 组装 $(basename "$app_bundle")..."
+    echo "==> 组装 $(basename "$app_bundle") -> $app_bundle ..."
     rm -rf "$app_bundle"
     mkdir -p "$app_bundle/Contents/MacOS" "$app_bundle/Contents/Resources"
 
@@ -90,7 +93,7 @@ EOF
 
 package_zip() {
     local app_bundle="$1"
-    local zip_path="${app_bundle}.zip"
+    local zip_path="$2"
     echo "==> 使用 ditto 打包分发压缩包 $(basename "$zip_path")..."
     rm -f "$zip_path"
     ditto -c -k --sequesterRsrc --keepParent "$app_bundle" "$zip_path"
@@ -101,11 +104,12 @@ case "$MODE" in
     native)
         HOST_ARCH="$(uname -m)"
         build_arch "$HOST_ARCH"
-        package_bundle "$STAGE_DIR/${APP_NAME}-${HOST_ARCH}" "$DIST_DIR/${APP_NAME}.app"
+        package_bundle "$STAGE_DIR/${APP_NAME}-${HOST_ARCH}" "$DIST_DIR/${DISPLAY_NAME}.app"
         ;;
     arm64)
         build_arch arm64
-        package_bundle "$STAGE_DIR/${APP_NAME}-arm64" "$DIST_DIR/${APP_NAME}.app"
+        package_bundle "$STAGE_DIR/${APP_NAME}-arm64" "$DIST_DIR/${DISPLAY_NAME}.app"
+        package_zip "$DIST_DIR/${DISPLAY_NAME}.app" "$DIST_DIR/${DISPLAY_NAME}-arm64.app.zip"
         ;;
     universal)
         build_arch arm64
@@ -115,20 +119,23 @@ case "$MODE" in
             "$STAGE_DIR/${APP_NAME}-arm64" \
             "$STAGE_DIR/${APP_NAME}-x86_64" \
             -output "$STAGE_DIR/${APP_NAME}-universal"
-        package_bundle "$STAGE_DIR/${APP_NAME}-universal" "$DIST_DIR/${APP_NAME}-Universal.app"
-        package_zip "$DIST_DIR/${APP_NAME}-Universal.app"
+        mkdir -p "$STAGE_DIR/universal"
+        package_bundle "$STAGE_DIR/${APP_NAME}-universal" "$STAGE_DIR/universal/${DISPLAY_NAME}.app"
+        package_zip "$STAGE_DIR/universal/${DISPLAY_NAME}.app" "$DIST_DIR/${DISPLAY_NAME}-Universal.app.zip"
         ;;
     all)
         build_arch arm64
         build_arch x86_64
-        package_bundle "$STAGE_DIR/${APP_NAME}-arm64" "$DIST_DIR/${APP_NAME}.app"
+        package_bundle "$STAGE_DIR/${APP_NAME}-arm64" "$DIST_DIR/${DISPLAY_NAME}.app"
+        package_zip "$DIST_DIR/${DISPLAY_NAME}.app" "$DIST_DIR/${DISPLAY_NAME}-arm64.app.zip"
         echo "==> 合并通用二进制 (arm64 + x86_64)..."
         lipo -create \
             "$STAGE_DIR/${APP_NAME}-arm64" \
             "$STAGE_DIR/${APP_NAME}-x86_64" \
             -output "$STAGE_DIR/${APP_NAME}-universal"
-        package_bundle "$STAGE_DIR/${APP_NAME}-universal" "$DIST_DIR/${APP_NAME}-Universal.app"
-        package_zip "$DIST_DIR/${APP_NAME}-Universal.app"
+        mkdir -p "$STAGE_DIR/universal"
+        package_bundle "$STAGE_DIR/${APP_NAME}-universal" "$STAGE_DIR/universal/${DISPLAY_NAME}.app"
+        package_zip "$STAGE_DIR/universal/${DISPLAY_NAME}.app" "$DIST_DIR/${DISPLAY_NAME}-Universal.app.zip"
         ;;
     *)
         echo "用法: $0 [native|arm64|universal|all]" >&2

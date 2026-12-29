@@ -486,7 +486,17 @@ fun SubPulseAppRoot(repository: SubscriptionRepository) {
                                     UpdateChecker.installApk(context, file)
                                 },
                                 onFailure = { err ->
-                                    Toast.makeText(context, err.message ?: "下载失败", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, err.message ?: "下载失败，正在打开浏览器下载页", Toast.LENGTH_SHORT).show()
+                                    if (rel.htmlUrl.isNotBlank()) {
+                                        runCatching {
+                                            context.startActivity(
+                                                android.content.Intent(
+                                                    android.content.Intent.ACTION_VIEW,
+                                                    android.net.Uri.parse(rel.htmlUrl)
+                                                )
+                                            )
+                                        }
+                                    }
                                 }
                             )
                         }

@@ -983,17 +983,22 @@ struct SettingsView: View {
                         Task {
                             do {
                                 #if arch(arm64)
-                                let assetName = "SubPulse-arm64.app.zip"
+                                let assetName = "BenSub-arm64.app.zip"
+                                let fallbackAssets = ["SubPulse-arm64.app.zip", "SubPulse-macOS.zip"]
                                 #else
-                                let assetName = "SubPulse-Universal.app.zip"
+                                let assetName = "BenSub-Universal.app.zip"
+                                let fallbackAssets = ["SubPulse-Universal.app.zip", "SubPulse-macOS.zip"]
                                 #endif
                                 let rel = try await UpdateChecker.fetchLatestRelease(
                                     assetName: assetName,
-                                    userAgent: "Mozilla/5.0 SubPulse-macOS"
+                                    fallbackAssetNames: fallbackAssets,
+                                    userAgent: "Mozilla/5.0 BenSub-macOS"
                                 )
                                 if UpdateChecker.isNewer(remote: rel.version, local: UpdateChecker.currentVersion) {
                                     ui.foundRelease = rel
-                                    ui.updateStatus = "发现新版本 v\(rel.version)"
+                                    ui.updateStatus = rel.notes.isEmpty
+                                        ? "发现新版本 v\(rel.version)"
+                                        : "发现新版本 v\(rel.version)：\(rel.notes)"
                                 } else {
                                     ui.updateStatus = "已是最新版本（v\(UpdateChecker.currentVersion)）"
                                 }

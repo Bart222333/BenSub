@@ -691,17 +691,20 @@ struct SyncSheetView: View {
                         Task {
                             do {
                                 let rel = try await UpdateChecker.fetchLatestRelease(
-                                    assetName: "SubPulse-iOS.ipa",
-                                    userAgent: "Mozilla/5.0 SubPulse-iOS"
+                                    assetName: "BenSub.ipa",
+                                    fallbackAssetNames: ["SubPulse.ipa", "SubPulse-iOS.ipa"],
+                                    userAgent: "Mozilla/5.0 BenSub-iOS"
                                 )
                                 if UpdateChecker.isNewer(remote: rel.version, local: UpdateChecker.currentVersion) {
                                     foundRelease = rel
-                                    updateMessage = "发现新版本 v\(rel.version)"
+                                    updateMessage = rel.notes.isEmpty
+                                        ? "发现新版本 v\(rel.version)"
+                                        : "发现新版本 v\(rel.version)：\(rel.notes)"
                                 } else {
                                     updateMessage = "当前已是最新版本（v\(UpdateChecker.currentVersion)）"
                                 }
                             } catch {
-                                updateMessage = error.localizedDescription
+                                updateMessage = "检查更新失败：\(error.localizedDescription)"
                             }
                             checkingUpdate = false
                         }
@@ -717,7 +720,11 @@ struct SyncSheetView: View {
                     .disabled(checkingUpdate)
 
                     if let rel = foundRelease {
-                        if let encoded = rel.downloadURL.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
+                        let isDirectIPA = rel.downloadURL.lowercased().hasSuffix(".ipa")
+                        let ipaInstallURL = isDirectIPA
+                            ? rel.downloadURL
+                            : "https://github.com/\(UpdateChecker.publicUpdatesRepo)/releases/download/BenSub-v\(rel.version)/BenSub.ipa"
+                        if let encoded = ipaInstallURL.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
                            let tsURL = URL(string: "apple-magnifier://install?url=\(encoded)") {
                             Button {
                                 openURL(tsURL)
@@ -730,7 +737,7 @@ struct SyncSheetView: View {
                             Button {
                                 openURL(dl)
                             } label: {
-                                Label("在浏览器下载 IPA", systemImage: "safari")
+                                Label(isDirectIPA ? "在浏览器下载 IPA" : "在浏览器打开发布页下载", systemImage: "safari")
                             }
                         }
                     }
