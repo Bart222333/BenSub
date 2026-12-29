@@ -4,6 +4,7 @@ import SubPulseCore
 struct ContentView: View {
     @ObservedObject var store: SubscriptionStore
     @Environment(\.openURL) private var openURL
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showingAddSheet = false
     @State private var editingItem: SubscriptionItem?
     @State private var showingSyncSheet = false
@@ -54,9 +55,8 @@ struct ContentView: View {
                                     .padding(.horizontal, 18)
                                     .padding(.vertical, 16)
                                     .background(
-                                        RoundedRectangle(cornerRadius: 26, style: .continuous)
+                                        RoundedRectangle(cornerRadius: AppTheme.cornerListGroup, style: .continuous)
                                             .fill(CardPalette.cardSurface)
-                                            .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 2)
                                     )
                                 }
 
@@ -90,7 +90,7 @@ struct ContentView: View {
                                         onDelete: { pendingDeleteItem = item }
                                     )
                                     .onTapGesture {
-                                        withAnimation(.easeInOut(duration: 0.2)) {
+                                        withAnimation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 1.0)) {
                                             expandedID = (expandedID == item.id) ? nil : item.id
                                         }
                                     }
@@ -117,7 +117,7 @@ struct ContentView: View {
                                         onRefresh: { Task { await store.refreshApiUsage() } }
                                     )
                                     .onTapGesture {
-                                        withAnimation(.easeInOut(duration: 0.2)) {
+                                        withAnimation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 1.0)) {
                                             expandedApiProvider = (expandedApiProvider == provider) ? nil : provider
                                         }
                                     }
@@ -139,13 +139,13 @@ struct ContentView: View {
                         .foregroundColor(.white)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 10)
-                        .background(accentColor.opacity(0.95), in: Capsule())
-                        .shadow(color: .black.opacity(0.15), radius: 8, y: 4)
+                        .modifier(BenSubIOSGlassCapsule(tint: accentColor.opacity(0.82)))
+                        .shadow(color: .black.opacity(0.14), radius: 8, y: 4)
                         .padding(.bottom, 20)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            .navigationTitle("Subpulse")
+            .navigationTitle("BenSub")
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button {
@@ -412,11 +412,10 @@ struct SubscriptionCardRow: View {
         }
         .padding(16)
         .background(
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
+            RoundedRectangle(cornerRadius: AppTheme.cornerListGroup, style: .continuous)
                 .fill(CardPalette.cardSurface)
-                .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 2)
         )
-        .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: AppTheme.cornerListGroup, style: .continuous))
     }
 
     private var footerDateText: String {
@@ -434,7 +433,9 @@ struct SubscriptionCardRow: View {
         let estDays = item.estimatedRemainingDays()
 
         return VStack(alignment: .leading, spacing: 6) {
-            Divider()
+            Rectangle()
+                .fill(AppTheme.divider)
+                .frame(height: 0.5)
             HStack {
                 Text("近 7 天用量")
                     .font(.caption2.weight(.medium))
@@ -450,7 +451,7 @@ struct SubscriptionCardRow: View {
             HStack(alignment: .bottom, spacing: 6) {
                 ForEach(points) { pt in
                     VStack(spacing: 3) {
-                        RoundedRectangle(cornerRadius: 3, style: .continuous)
+                        RoundedRectangle(cornerRadius: AppTheme.cornerXS, style: .continuous)
                             .fill(pt.bytes > 0 ? accentColor.opacity(0.85) : Color.secondary.opacity(0.15))
                             .frame(height: max(3, CGFloat(Double(pt.bytes) / Double(maxVal)) * 34))
                         Text(pt.shortLabel)
@@ -662,7 +663,7 @@ struct SyncSheetView: View {
 
                 Section(
                     header: Text("剪贴板跨端同步"),
-                    footer: Text("与 macOS / Android 端 SubPulse 100% 互通（JSON v2，含主机场、排序、重置日与官网）。")
+                    footer: Text("与 macOS / Android 端 BenSub 100% 互通（JSON v2，含主机场、排序、重置日与官网）。")
                 ) {
                     Button {
                         store.exportToClipboard()
@@ -746,6 +747,25 @@ struct SyncSheetView: View {
                     Button("完成") { dismiss() }
                 }
             }
+        }
+    }
+}
+
+/// 克制的 iOS 液态玻璃胶囊（仅用于底部浮层提示，卡片保持 100% 实底）。
+private struct BenSubIOSGlassCapsule: ViewModifier {
+    let tint: Color
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.regular.tint(tint), in: .capsule)
+        } else {
+            content
+                .background(
+                    ZStack {
+                        Capsule().fill(.ultraThinMaterial)
+                        Capsule().fill(tint)
+                    }
+                )
         }
     }
 }

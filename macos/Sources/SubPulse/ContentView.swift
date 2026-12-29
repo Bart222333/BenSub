@@ -66,6 +66,7 @@ final class ContentUIState: ObservableObject {
 struct ContentView: View {
     @ObservedObject var store: SubscriptionStore
     @ObservedObject var ui = ContentUIState.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var accentColor: Color { store.themePreset.color }
 
@@ -73,7 +74,9 @@ struct ContentView: View {
         VStack(spacing: 0) {
             headerBar
 
-            Divider()
+            Rectangle()
+                .fill(AppTheme.divider)
+                .frame(height: 0.5)
 
             ZStack(alignment: .bottom) {
                 Group {
@@ -128,11 +131,11 @@ struct ContentView: View {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 } else if let toast = store.toastMessage {
                     Text(toast)
-                        .font(.caption)
+                        .font(.caption.weight(.medium))
                         .foregroundStyle(.white)
-                        .padding(.horizontal, 12)
+                        .padding(.horizontal, 13)
                         .padding(.vertical, 6)
-                        .background(accentColor.opacity(0.92), in: Capsule())
+                        .modifier(BenSubGlassCapsule(tint: accentColor.opacity(0.78)))
                         .padding(.bottom, 10)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
@@ -140,7 +143,7 @@ struct ContentView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(width: 420, height: 540)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(AppTheme.surfacePage)
         .onAppear {
             store.refreshIfNeeded(minIntervalSeconds: 30)
         }
@@ -153,27 +156,23 @@ struct ContentView: View {
                 .lineLimit(1)
             Spacer()
             Button("取消") {
-                withAnimation(.easeInOut(duration: 0.15)) { ui.pendingDeleteItem = nil }
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) { ui.pendingDeleteItem = nil }
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
 
             Button("删除") {
                 store.deleteItem(id: target.id)
-                withAnimation(.easeInOut(duration: 0.15)) { ui.pendingDeleteItem = nil }
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) { ui.pendingDeleteItem = nil }
             }
             .buttonStyle(.borderedProminent)
             .tint(AppTheme.criticalRed)
             .controlSize(.small)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(AppTheme.criticalRed.opacity(0.35), lineWidth: 0.8)
-        )
-        .shadow(radius: 4, y: 2)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(AppTheme.surfaceErrorWash, in: RoundedRectangle(cornerRadius: AppTheme.cornerMD, style: .continuous))
+        .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
     }
 
     // MARK: - 顶部工具栏
@@ -183,54 +182,62 @@ struct ContentView: View {
                 Image(systemName: "waveform.path.ecg.rectangle.fill")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(accentColor)
-                Text("SubPulse")
+                Text("BenSub")
                     .font(.system(size: 14, weight: .semibold))
             }
 
             Spacer()
 
             if case .list = ui.activePanel {
-                Button {
-                    Task { await store.refreshAll() }
-                } label: {
-                    Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 12.5, weight: .medium))
-                        .rotationEffect(.degrees(store.isRefreshingAll ? 360 : 0))
-                        .animation(
-                            store.isRefreshingAll
-                                ? .linear(duration: 0.9).repeatForever(autoreverses: false)
-                                : .default,
-                            value: store.isRefreshingAll
-                        )
-                }
-                .buttonStyle(.borderless)
-                .help("刷新全部订阅")
-                .disabled(store.isRefreshingAll || (store.items.isEmpty && !store.apiState.hasAnyKey))
+                HStack(spacing: 10) {
+                    Button {
+                        Task { await store.refreshAll() }
+                    } label: {
+                        Image(systemName: "arrow.clockwise")
+                            .font(.system(size: 12, weight: .medium))
+                            .rotationEffect(.degrees(store.isRefreshingAll ? 360 : 0))
+                            .animation(
+                                store.isRefreshingAll
+                                    ? .linear(duration: 0.9).repeatForever(autoreverses: false)
+                                    : .default,
+                                value: store.isRefreshingAll
+                            )
+                    }
+                    .buttonStyle(.borderless)
+                    .help("刷新全部订阅")
+                    .disabled(store.isRefreshingAll || (store.items.isEmpty && !store.apiState.hasAnyKey))
 
-                Button {
-                    ui.openAdd()
-                } label: {
-                    Image(systemName: "plus")
-                        .font(.system(size: 13, weight: .medium))
-                }
-                .buttonStyle(.borderless)
-                .help("添加订阅")
+                    Button {
+                        ui.openAdd()
+                    } label: {
+                        Image(systemName: "plus")
+                            .font(.system(size: 12.5, weight: .medium))
+                    }
+                    .buttonStyle(.borderless)
+                    .help("添加订阅")
 
-                Button {
-                    withAnimation(.snappy(duration: 0.2)) { ui.activePanel = .settings }
-                } label: {
-                    Image(systemName: "gearshape")
-                        .font(.system(size: 12.5, weight: .medium))
+                    Button {
+                        withAnimation(.snappy(duration: 0.2)) { ui.activePanel = .settings }
+                    } label: {
+                        Image(systemName: "gearshape")
+                            .font(.system(size: 12, weight: .medium))
+                    }
+                    .buttonStyle(.borderless)
+                    .help("设置与同步")
                 }
-                .buttonStyle(.borderless)
-                .help("设置与同步")
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .modifier(BenSubGlassCapsule())
             } else {
                 Button("返回") {
                     ui.backToList()
                 }
                 .buttonStyle(.borderless)
-                .font(.system(size: 12))
+                .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(accentColor)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .modifier(BenSubGlassCapsule())
             }
         }
         .padding(.horizontal, 14)
@@ -545,16 +552,16 @@ struct SubscriptionCardView: View {
                 }
             }
         }
-        .padding(11)
+        .padding(13)
         .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(Color.primary.opacity(isHovering ? 0.065 : 0.04))
+            RoundedRectangle(cornerRadius: AppTheme.cornerLG, style: .continuous)
+                .fill(AppTheme.surfaceCard)
+                .overlay(
+                    RoundedRectangle(cornerRadius: AppTheme.cornerLG, style: .continuous)
+                        .fill(Color.primary.opacity(isHovering ? 0.04 : 0))
+                )
         )
-        .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.5)
-        )
-        .contentShape(Rectangle())
+        .contentShape(RoundedRectangle(cornerRadius: AppTheme.cornerLG, style: .continuous))
         .onTapGesture(perform: onToggleExpand)
         .onHover(perform: onHoverChange)
     }
@@ -566,7 +573,9 @@ struct SubscriptionCardView: View {
         let estDays = item.estimatedRemainingDays()
 
         return VStack(alignment: .leading, spacing: 6) {
-            Divider().opacity(0.5)
+            Rectangle()
+                .fill(AppTheme.divider)
+                .frame(height: 0.5)
             HStack {
                 Text("近 7 天用量")
                     .font(.system(size: 10.5, weight: .medium))
@@ -582,7 +591,7 @@ struct SubscriptionCardView: View {
             HStack(alignment: .bottom, spacing: 6) {
                 ForEach(points) { pt in
                     VStack(spacing: 3) {
-                        RoundedRectangle(cornerRadius: 3, style: .continuous)
+                        RoundedRectangle(cornerRadius: AppTheme.cornerXS, style: .continuous)
                             .fill(pt.bytes > 0 ? accentColor.opacity(0.85) : Color.primary.opacity(0.1))
                             .frame(height: max(3, CGFloat(Double(pt.bytes) / Double(maxVal)) * 32))
                         Text(pt.shortLabel)
@@ -781,12 +790,8 @@ struct SettingsView: View {
                     .frame(width: 152)
                     .padding(.vertical, 2)
                     .background(
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .fill(Color.primary.opacity(0.06))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .strokeBorder(Color.primary.opacity(0.18), lineWidth: 0.8)
+                        RoundedRectangle(cornerRadius: AppTheme.cornerSM, style: .continuous)
+                            .fill(AppTheme.surfaceBlock)
                     )
                 }
 
@@ -805,12 +810,8 @@ struct SettingsView: View {
                     .frame(width: 152)
                     .padding(.vertical, 2)
                     .background(
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .fill(Color.primary.opacity(0.06))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .strokeBorder(Color.primary.opacity(0.18), lineWidth: 0.8)
+                        RoundedRectangle(cornerRadius: AppTheme.cornerSM, style: .continuous)
+                            .fill(AppTheme.surfaceBlock)
                     )
                 }
 
@@ -833,12 +834,8 @@ struct SettingsView: View {
                         .frame(width: 152)
                         .padding(.vertical, 2)
                         .background(
-                            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                .fill(Color.primary.opacity(0.06))
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                .strokeBorder(Color.primary.opacity(0.18), lineWidth: 0.8)
+                            RoundedRectangle(cornerRadius: AppTheme.cornerSM, style: .continuous)
+                                .fill(AppTheme.surfaceBlock)
                         )
                     }
                 }
@@ -1031,7 +1028,7 @@ struct SettingsView: View {
             Divider()
 
             HStack {
-                Button("退出 SubPulse") {
+                Button("退出 BenSub") {
                     NSApplication.shared.terminate(nil)
                 }
                 .foregroundStyle(AppTheme.criticalRed)
@@ -1047,5 +1044,33 @@ struct SettingsView: View {
             }
         }
         .padding(14)
+    }
+}
+
+/// 克制的液态玻璃胶囊修饰器：仅用于顶栏操作按钮组与底部浮层提示，绝不用于订阅卡片。
+private struct BenSubGlassCapsule: ViewModifier {
+    var tint: Color? = nil
+
+    func body(content: Content) -> some View {
+        if #available(macOS 26.0, *) {
+            if let tint {
+                content.glassEffect(.regular.tint(tint), in: .capsule)
+            } else {
+                content.glassEffect(.regular, in: .capsule)
+            }
+        } else {
+            content
+                .background(
+                    ZStack {
+                        Capsule().fill(.ultraThinMaterial)
+                        if let tint {
+                            Capsule().fill(tint)
+                        }
+                    }
+                )
+                .overlay(
+                    Capsule().strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
+                )
+        }
     }
 }

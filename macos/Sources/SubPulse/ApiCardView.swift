@@ -116,14 +116,10 @@ struct ApiCardView: View {
                 }
             }
         }
-        .padding(11)
+        .padding(13)
         .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(Color.primary.opacity(0.04))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.5)
+            RoundedRectangle(cornerRadius: AppTheme.cornerLG, style: .continuous)
+                .fill(AppTheme.surfaceCard)
         )
         .contentShape(Rectangle())
         .onTapGesture {
@@ -246,7 +242,9 @@ struct ApiCardView: View {
         let maxVal = max(0.0001, points.map(\.amount).max() ?? 0)
 
         return VStack(alignment: .leading, spacing: 6) {
-            Divider().opacity(0.5)
+            Rectangle()
+                .fill(AppTheme.divider)
+                .frame(height: 0.5)
             HStack {
                 Text("近 7 天花费")
                     .font(.system(size: 10.5, weight: .medium))
@@ -259,7 +257,7 @@ struct ApiCardView: View {
             HStack(alignment: .bottom, spacing: 6) {
                 ForEach(points) { pt in
                     VStack(spacing: 3) {
-                        RoundedRectangle(cornerRadius: 3, style: .continuous)
+                        RoundedRectangle(cornerRadius: AppTheme.cornerXS, style: .continuous)
                             .fill(pt.amount > 0 ? accentColor.opacity(0.85) : Color.primary.opacity(0.1))
                             .frame(height: max(3, CGFloat(pt.amount / maxVal) * 32))
                         Text(pt.shortLabel)

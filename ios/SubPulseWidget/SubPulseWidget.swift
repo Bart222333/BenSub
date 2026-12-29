@@ -68,7 +68,7 @@ enum SharedWidgetStore {
 #if canImport(AppIntents)
 @available(iOS 17.0, *)
 struct RefreshSubPulseIntent: AppIntent {
-    static var title: LocalizedStringResource = "刷新 SubPulse 流量"
+    static var title: LocalizedStringResource = "刷新 BenSub 流量"
     static var description = IntentDescription("立即拉取主机场最新剩余流量")
 
     func perform() async throws -> some IntentResult {
@@ -198,7 +198,7 @@ struct SubPulseWidgetView: View {
                 Image(systemName: "waveform.path.ecg")
                     .font(.title2)
                     .foregroundColor(accent)
-                Text("打开 SubPulse 添加订阅")
+                Text("打开 BenSub 添加订阅")
                     .font(.caption)
                     .foregroundColor(.secondary)
                     .multilineTextAlignment(.center)
@@ -273,7 +273,7 @@ struct SubPulseWidget: Widget {
         StaticConfiguration(kind: kind, provider: SubPulseTimelineProvider()) { entry in
             SubPulseWidgetView(entry: entry)
         }
-        .configurationDisplayName("Subpulse 流量卡片")
+        .configurationDisplayName("BenSub 流量卡片")
         .description("显示主机场剩余流量与到期时间，支持一键刷新。")
         .supportedFamilies([.systemSmall, .systemMedium])
     }

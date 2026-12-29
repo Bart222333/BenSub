@@ -108,7 +108,7 @@ class SubPulseWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.widget_refresh_btn, refreshPending)
 
             if (primary == null) {
-                views.setTextViewText(R.id.widget_title, "Subpulse")
+                views.setTextViewText(R.id.widget_title, "BenSub")
                 views.setTextViewText(R.id.widget_percent, "")
                 views.setTextViewText(R.id.widget_remaining, "未添加订阅")
                 views.setTextColor(R.id.widget_remaining, themeColor)

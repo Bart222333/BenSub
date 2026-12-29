@@ -37,7 +37,7 @@
                 android:ellipsize="end"
                 android:fontFamily="@font/plus_jakarta_sans_semibold"
                 android:maxLines="1"
-                android:text="Subpulse"
+                android:text="BenSub"
                 android:textColor="#FFFFFF"
                 android:textSize="14sp" />
 

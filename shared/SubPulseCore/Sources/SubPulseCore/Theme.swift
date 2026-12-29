@@ -112,4 +112,25 @@ public enum AppTheme {
         case .unknown: return .secondary
         }
     }
+
+    // MARK: - FlClash 4-Level Neutral Surfaces & Corner Scale
+    /// 浅色灰纸交替（tone 94 / 98），深色逐级提亮（拉大步长：tone 6 / 15 / 21 / 27）
+    public static let surfacePage = dynamicColor(light: (239, 239, 241), dark: (17, 17, 19))
+    public static let surfaceCard = dynamicColor(light: (250, 250, 252), dark: (31, 31, 35))
+    public static let surfaceBlock = dynamicColor(light: (239, 239, 241), dark: (43, 43, 48))
+    public static let surfaceInset = dynamicColor(light: (229, 229, 232), dark: (55, 55, 61))
+    public static let surfaceErrorWash = dynamicColor(light: (253, 237, 237), dark: (58, 30, 32))
+
+    /// 统一分割线：onSurface 14% 透明度
+    public static let divider = Color.primary.opacity(0.14)
+
+    /// 按最短边分级的连续曲率圆角（Superellipse / Squircle）
+    public static let cornerXS: CGFloat = 4
+    public static let cornerSM: CGFloat = 8
+    public static let cornerMD: CGFloat = 16
+    public static let cornerLG: CGFloat = 20
+    public static let cornerXL: CGFloat = 24
+    public static let cornerListGroup: CGFloat = 26
+    public static let cornerSheet: CGFloat = 28
+    public static let cornerAlert: CGFloat = 34
 }

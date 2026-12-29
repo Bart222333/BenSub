@@ -62,7 +62,7 @@ fun ApiCard(
     Surface(
         shape = RoundedCornerShape(26.dp),
         color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 1.5.dp,
+        shadowElevation = 0.dp,
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = hasKey) { expanded = !expanded }
@@ -281,7 +281,7 @@ private fun ApiSpendTrend(snapshot: ApiUsageSnapshot, primaryColor: Color) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(maxOf(3f, (pt.amount / maxVal).toFloat() * 36f).dp)
-                            .clip(RoundedCornerShape(3.dp))
+                            .clip(RoundedCornerShape(4.dp))
                             .background(
                                 if (pt.amount > 0) primaryColor.copy(alpha = 0.85f)
                                 else MaterialTheme.colorScheme.surfaceVariant

@@ -212,7 +212,7 @@ fun SettingsScreen(
                         Surface(
                             shape = RoundedCornerShape(26.dp),
                             color = MaterialTheme.colorScheme.surface,
-                            shadowElevation = 1.5.dp,
+                            shadowElevation = 0.dp,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column {
@@ -237,7 +237,7 @@ fun SettingsScreen(
                         Surface(
                             shape = RoundedCornerShape(26.dp),
                             color = MaterialTheme.colorScheme.surface,
-                            shadowElevation = 1.5.dp,
+                            shadowElevation = 0.dp,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column {
@@ -263,7 +263,7 @@ fun SettingsScreen(
                         Surface(
                             shape = RoundedCornerShape(26.dp),
                             color = MaterialTheme.colorScheme.surface,
-                            shadowElevation = 1.5.dp,
+                            shadowElevation = 0.dp,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -806,7 +806,7 @@ private fun SettingsRowDivider() {
     HorizontalDivider(
         modifier = Modifier.padding(horizontal = 18.dp),
         thickness = 0.5.dp,
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+        color = flClashDividerColor().copy(alpha = 0.5f)
     )
 }
 
@@ -884,7 +884,7 @@ private fun WidgetLivePreviewCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Subpulse 预览",
+                    text = "BenSub 预览",
                     fontSize = 13.5.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = fgPrimary
@@ -901,14 +901,14 @@ private fun WidgetLivePreviewCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp))
+                    .clip(RoundedCornerShape(4.dp))
                     .background(trackBg)
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(0.42f)
                         .height(6.dp)
-                        .clip(RoundedCornerShape(3.dp))
+                        .clip(RoundedCornerShape(4.dp))
                         .background(primaryColor)
                 )
             }
@@ -933,7 +933,7 @@ private fun SettingsGroupCard(
     Surface(
         shape = RoundedCornerShape(26.dp),
         color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 1.5.dp,
+        shadowElevation = 0.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(

@@ -1,25 +1,11 @@
 import SwiftUI
 import SubPulseCore
 
-/// 三端统一的大圆角视觉 Token（对齐 Android Material 3 柔和卡片风格）
+/// 三端统一的中性表面 Token（对齐 FlClash 4 级明度分层）
 enum CardPalette {
-    static let pageBackground = Color(UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 17.0 / 255.0, green: 20.0 / 255.0, blue: 19.0 / 255.0, alpha: 1)
-            : UIColor(red: 243.0 / 255.0, green: 245.0 / 255.0, blue: 244.0 / 255.0, alpha: 1)
-    })
-
-    static let cardSurface = Color(UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 27.0 / 255.0, green: 31.0 / 255.0, blue: 29.0 / 255.0, alpha: 1)
-            : UIColor.white
-    })
-
-    static let tileSurface = Color(UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 37.0 / 255.0, green: 42.0 / 255.0, blue: 39.0 / 255.0, alpha: 1)
-            : UIColor(red: 240.0 / 255.0, green: 243.0 / 255.0, blue: 241.0 / 255.0, alpha: 1)
-    })
+    static let pageBackground = AppTheme.surfacePage
+    static let cardSurface = AppTheme.surfaceCard
+    static let tileSurface = AppTheme.surfaceBlock
 }
 
 /// 卡片内部嵌套的圆角数据小块（对齐 Android NestedMetricTile）
@@ -175,11 +161,10 @@ struct ApiCardRow: View {
         }
         .padding(16)
         .background(
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
+            RoundedRectangle(cornerRadius: AppTheme.cornerListGroup, style: .continuous)
                 .fill(CardPalette.cardSurface)
-                .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 2)
         )
-        .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: AppTheme.cornerListGroup, style: .continuous))
     }
 
     @ViewBuilder
@@ -214,7 +199,9 @@ struct ApiCardRow: View {
         let maxVal = max(0.0001, points.map(\.amount).max() ?? 0)
 
         return VStack(alignment: .leading, spacing: 6) {
-            Divider()
+            Rectangle()
+                .fill(AppTheme.divider)
+                .frame(height: 0.5)
             HStack {
                 Text("近 7 天花费")
                     .font(.caption2.weight(.medium))
@@ -227,7 +214,7 @@ struct ApiCardRow: View {
             HStack(alignment: .bottom, spacing: 6) {
                 ForEach(points) { pt in
                     VStack(spacing: 3) {
-                        RoundedRectangle(cornerRadius: 3, style: .continuous)
+                        RoundedRectangle(cornerRadius: AppTheme.cornerXS, style: .continuous)
                             .fill(pt.amount > 0 ? accentColor.opacity(0.85) : Color.secondary.opacity(0.15))
                             .frame(height: max(3, CGFloat(pt.amount / maxVal) * 34))
                         Text(pt.shortLabel)

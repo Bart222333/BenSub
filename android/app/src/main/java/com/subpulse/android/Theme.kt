@@ -2,6 +2,7 @@ package com.subpulse.android
 
 import android.content.Context
 import android.os.Build
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
@@ -16,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 
 val PlusJakartaFamily = FontFamily(
     Font(R.font.plus_jakarta_sans_medium, FontWeight.Medium),
@@ -91,38 +93,50 @@ fun SubPulseTheme(
         val dynamic = if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         if (darkTheme) {
             dynamic.copy(
-                background = Color(0xFF111413),
-                surface = Color(0xFF1B1F1D),
-                surfaceVariant = Color(0xFF252A27)
+                background = Color(0xFF111113),
+                surface = Color(0xFF1F1F23),
+                surfaceVariant = Color(0xFF2B2B30),
+                surfaceContainerHigh = Color(0xFF2B2B30),
+                surfaceContainerHighest = Color(0xFF37373D),
+                outlineVariant = Color(0x24F2F4F3)
             )
         } else {
             dynamic.copy(
-                background = Color(0xFFF3F5F4),
-                surface = Color.White,
-                surfaceVariant = Color(0xFFF0F3F1)
+                background = Color(0xFFEFEFF1),
+                surface = Color(0xFFFAFAFC),
+                surfaceVariant = Color(0xFFEFEFF1),
+                surfaceContainerHigh = Color(0xFFE5E5E8),
+                surfaceContainerHighest = Color(0xFFE5E5E8),
+                outlineVariant = Color(0x24181C1A)
             )
         }
     } else if (darkTheme) {
         darkColorScheme(
             primary = themePreset.color,
             onPrimary = Color.White,
-            background = Color(0xFF111413),
-            surface = Color(0xFF1B1F1D),
-            surfaceVariant = Color(0xFF252A27),
+            background = Color(0xFF111113),
+            surface = Color(0xFF1F1F23),
+            surfaceVariant = Color(0xFF2B2B30),
+            surfaceContainerHigh = Color(0xFF2B2B30),
+            surfaceContainerHighest = Color(0xFF37373D),
             onBackground = Color(0xFFF2F4F3),
             onSurface = Color(0xFFF2F4F3),
-            onSurfaceVariant = Color(0xFF9DA5A1)
+            onSurfaceVariant = Color(0xFF9DA5A1),
+            outlineVariant = Color(0x24F2F4F3)
         )
     } else {
         lightColorScheme(
             primary = themePreset.color,
             onPrimary = Color.White,
-            background = Color(0xFFF3F5F4),
-            surface = Color.White,
-            surfaceVariant = Color(0xFFF0F3F1),
+            background = Color(0xFFEFEFF1),
+            surface = Color(0xFFFAFAFC),
+            surfaceVariant = Color(0xFFEFEFF1),
+            surfaceContainerHigh = Color(0xFFE5E5E8),
+            surfaceContainerHighest = Color(0xFFE5E5E8),
             onBackground = Color(0xFF181C1A),
             onSurface = Color(0xFF181C1A),
-            onSurfaceVariant = Color(0xFF5E6662)
+            onSurfaceVariant = Color(0xFF5E6662),
+            outlineVariant = Color(0x24181C1A)
         )
     }
 
@@ -139,5 +153,67 @@ fun resolvedAccentColor(preset: ThemePreset): Color {
         MaterialTheme.colorScheme.primary
     } else {
         preset.color
+    }
+}
+
+@Composable
+fun flClashDividerColor(): Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)
+
+/**
+ * 克制的液态玻璃圆形浮层按钮：仅用于顶栏刷新与底部悬浮设置/添加按钮，
+ * 订阅与 API 卡片保持 100% 实底高可读性。
+ */
+@Composable
+fun BenSubGlassCircle(
+    onClick: () -> Unit,
+    modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier,
+    tint: Color? = null,
+    content: @Composable () -> Unit
+) {
+    val dark = isSystemInDarkTheme()
+    val baseFill = when {
+        tint != null -> tint.copy(alpha = if (dark) 0.86f else 0.90f)
+        dark -> Color(0xCC24282A)
+        else -> Color(0xDCFFFFFF)
+    }
+    val borderColors = when {
+        tint != null -> listOf(
+            Color.White.copy(alpha = 0.42f),
+            Color.White.copy(alpha = 0.14f)
+        )
+        dark -> listOf(
+            Color.White.copy(alpha = 0.24f),
+            Color.White.copy(alpha = 0.06f)
+        )
+        else -> listOf(
+            Color.White.copy(alpha = 0.92f),
+            Color.Black.copy(alpha = 0.10f)
+        )
+    }
+    androidx.compose.material3.Surface(
+        onClick = onClick,
+        shape = androidx.compose.foundation.shape.CircleShape,
+        color = baseFill,
+        border = androidx.compose.foundation.BorderStroke(
+            width = 1.dp,
+            brush = androidx.compose.ui.graphics.Brush.verticalGradient(borderColors)
+        ),
+        shadowElevation = if (dark) 6.dp else 4.dp,
+        modifier = modifier
+    ) {
+        androidx.compose.foundation.layout.Box(
+            contentAlignment = androidx.compose.ui.Alignment.Center,
+            modifier = androidx.compose.ui.Modifier
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = if (tint != null) 0.18f else if (dark) 0.10f else 0.35f),
+                            Color.Transparent
+                        )
+                    )
+                )
+        ) {
+            content()
+        }
     }
 }

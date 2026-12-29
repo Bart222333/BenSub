@@ -6,6 +6,7 @@ ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 DIST_DIR="$ROOT_DIR/dist"
 STAGE_DIR="$SCRIPT_DIR/.build/stage"
 APP_NAME="SubPulse"
+DISPLAY_NAME="BenSub"
 
 # 从根目录 VERSION 读取统一版本号
 source "$ROOT_DIR/VERSION"
@@ -57,9 +58,9 @@ package_bundle() {
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>${APP_NAME}</string>
+    <string>${DISPLAY_NAME}</string>
     <key>CFBundleDisplayName</key>
-    <string>${APP_NAME}</string>
+    <string>${DISPLAY_NAME}</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>

@@ -58,7 +58,10 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -237,7 +240,7 @@ fun SubPulseAppRoot(repository: SubscriptionRepository) {
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,
                     topBar = {
-                        // 极简协调顶栏：首字母大写的 Google 风格 Subpulse + 右侧圆形柔和刷新按钮
+                        // 极简协调顶栏：BenSub 标题 + 右侧液态玻璃圆形刷新按钮
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -247,7 +250,7 @@ fun SubPulseAppRoot(repository: SubscriptionRepository) {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Subpulse",
+                                text = "BenSub",
                                 fontFamily = PlusJakartaFamily,
                                 fontSize = 27.sp,
                                 fontWeight = FontWeight.Bold,
@@ -255,29 +258,24 @@ fun SubPulseAppRoot(repository: SubscriptionRepository) {
                                 color = MaterialTheme.colorScheme.onBackground
                             )
 
-                            Surface(
+                            BenSubGlassCircle(
                                 onClick = { if (!isRefreshingAll && (items.isNotEmpty() || apiState.hasAnyKey)) repository.refreshAll() },
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.surface,
-                                shadowElevation = 1.dp,
                                 modifier = Modifier.size(42.dp)
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    if (isRefreshingAll) {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.size(18.dp),
-                                            strokeWidth = 2.dp,
-                                            color = accentColor
-                                        )
-                                    } else {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Refresh,
-                                            contentDescription = "刷新全部",
-                                            tint = if (items.isEmpty() && !apiState.hasAnyKey) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-                                            else MaterialTheme.colorScheme.onSurface,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
+                                if (isRefreshingAll) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(18.dp),
+                                        strokeWidth = 2.dp,
+                                        color = accentColor
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Refresh,
+                                        contentDescription = "刷新全部",
+                                        tint = if (items.isEmpty() && !apiState.hasAnyKey) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                                        else MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(20.dp)
+                                    )
                                 }
                             }
                         }
@@ -380,51 +378,42 @@ fun SubPulseAppRoot(repository: SubscriptionRepository) {
                     }
                 }
 
-                // 左下角：设置按钮（46dp 圆形柔和按钮，与右下角 + 保持完全一致尺寸）
-                Surface(
+                // 左下角：液态玻璃设置按钮（46dp 圆形浮层，与右下角 + 对称）
+                BenSubGlassCircle(
                     onClick = { route = ScreenRoute.Settings },
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surface,
-                    shadowElevation = 3.dp,
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .navigationBarsPadding()
                         .padding(start = 18.dp, bottom = 16.dp)
                         .size(46.dp)
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Rounded.Settings,
-                            contentDescription = "设置与同步",
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(21.dp)
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Rounded.Settings,
+                        contentDescription = "设置与同步",
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(21.dp)
+                    )
                 }
 
-                // 右下角：添加订阅按钮（46dp 圆形主题色按钮，与左下角设置对称协调）
-                Surface(
+                // 右下角：液态玻璃主色添加按钮（46dp 圆形浮层）
+                BenSubGlassCircle(
                     onClick = {
                         editingItem = null
                         showFormDialog = true
                     },
-                    shape = CircleShape,
-                    color = accentColor,
-                    shadowElevation = 3.dp,
+                    tint = accentColor,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .navigationBarsPadding()
                         .padding(end = 18.dp, bottom = 16.dp)
                         .size(46.dp)
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = "添加订阅",
-                            tint = Color.White,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = "添加订阅",
+                        tint = Color.White,
+                        modifier = Modifier.size(22.dp)
+                    )
                 }
             }
         }
@@ -565,7 +554,7 @@ private fun SubscriptionCard(
         onClick = onOpenDetail,
         shape = RoundedCornerShape(26.dp),
         color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 1.5.dp,
+        shadowElevation = 0.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -692,7 +681,7 @@ private fun SubscriptionCard(
                                 onEdit()
                             }
                         )
-                        HorizontalDivider()
+                        HorizontalDivider(color = flClashDividerColor())
                         DropdownMenuItem(
                             text = { Text("删除", color = AppColors.CriticalRed) },
                             leadingIcon = {
@@ -810,6 +799,7 @@ private fun SubscriptionCard(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SubscriptionFormDialog(
     initial: SubscriptionItem?,
@@ -822,83 +812,109 @@ private fun SubscriptionFormDialog(
     var ua by remember { mutableStateOf(initial?.userAgent ?: "clash.meta") }
     var websiteUrl by remember { mutableStateOf(initial?.websiteUrl ?: "") }
     var resetDayText by remember { mutableStateOf(initial?.resetDay?.toString() ?: "") }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    AlertDialog(
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        title = { Text(if (initial == null) "添加订阅" else "编辑订阅", fontWeight = FontWeight.SemiBold) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+        sheetState = sheetState,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 20.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("机场名称") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                Text(
+                    text = if (initial == null) "添加订阅" else "编辑订阅",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
-                OutlinedTextField(
-                    value = url,
-                    onValueChange = { url = it },
-                    label = { Text("订阅链接（URL）") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = ua,
-                    onValueChange = { ua = it },
-                    label = { Text("User-Agent") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    UserAgentPresets.all.forEach { preset ->
-                        FilterChip(
-                            selected = ua.equals(preset, ignoreCase = true),
-                            onClick = { ua = preset },
-                            label = { Text(preset, fontSize = 11.sp) }
-                        )
-                    }
+                TextButton(onClick = onDismiss) {
+                    Text("取消")
                 }
-                OutlinedTextField(
-                    value = websiteUrl,
-                    onValueChange = { websiteUrl = it },
-                    label = { Text("官网 / 续费链接（可选）") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = resetDayText,
-                    onValueChange = { resetDayText = it.filter { c -> c.isDigit() }.take(2) },
-                    label = { Text("每月流量重置日（1-31，可选）") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth()
-                )
             }
-        },
-        confirmButton = {
+
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text("机场名称") },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = url,
+                onValueChange = { url = it },
+                label = { Text("订阅链接（URL）") },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = ua,
+                onValueChange = { ua = it },
+                label = { Text("User-Agent") },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                UserAgentPresets.all.forEach { preset ->
+                    FilterChip(
+                        selected = ua.equals(preset, ignoreCase = true),
+                        onClick = { ua = preset },
+                        label = { Text(preset, fontSize = 11.sp) }
+                    )
+                }
+            }
+            OutlinedTextField(
+                value = websiteUrl,
+                onValueChange = { websiteUrl = it },
+                label = { Text("官网 / 续费链接（可选）") },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = resetDayText,
+                onValueChange = { resetDayText = it.filter { c -> c.isDigit() }.take(2) },
+                label = { Text("每月流量重置日（1-31，可选）") },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth()
+            )
+
             Button(
                 onClick = {
                     val resetDay = resetDayText.toIntOrNull()?.takeIf { it in 1..31 }
                     onSave(name, url, ua, websiteUrl.trim().takeIf { it.isNotEmpty() }, resetDay)
                 },
                 enabled = name.isNotBlank() && url.isNotBlank(),
-                colors = ButtonDefaults.buttonColors(containerColor = primaryColor)
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(containerColor = primaryColor),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
             ) {
-                Text("保存并拉取")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("取消")
+                Text("保存并拉取", fontWeight = FontWeight.SemiBold)
             }
         }
-    )
+    }
 }

@@ -8,7 +8,7 @@
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
-        android:label="Subpulse"
+        android:label="BenSub"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:usesCleartextTraffic="true">
@@ -35,7 +35,7 @@
         <receiver
             android:name=".SubPulseWidgetProvider"
             android:exported="true"
-            android:label="Subpulse 流量卡片">
+            android:label="BenSub 流量卡片">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="com.subpulse.android.ACTION_WIDGET_REFRESH" />
