@@ -253,7 +253,14 @@ public final class WebDAVClient: @unchecked Sendable {
         let cleanedPath = config.remotePath
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        let finalPath = cleanedPath.isEmpty ? "SubPulse/sync.json" : cleanedPath
+        var finalPath = cleanedPath.isEmpty ? "SubPulse/sync.json" : cleanedPath
+        if let slashIdx = finalPath.firstIndex(of: "/") {
+            let firstSeg = String(finalPath[..<slashIdx])
+            let baseLast = base.lastPathComponent
+            if !baseLast.isEmpty && baseLast != "/" && baseLast.lowercased() == firstSeg.lowercased() {
+                finalPath = String(finalPath[finalPath.index(after: slashIdx)...])
+            }
+        }
         return base.appendingPathComponent(finalPath)
     }
 

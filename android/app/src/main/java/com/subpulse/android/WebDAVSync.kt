@@ -112,7 +112,15 @@ object WebDAVClient {
 
     private fun buildTargetUrl(config: WebDAVConfig): String {
         val base = normalizeBaseUrl(config)
-        val path = config.remotePath.trim().trimStart('/').ifEmpty { "SubPulse/sync.json" }
+        var path = config.remotePath.trim().trimStart('/').ifEmpty { "SubPulse/sync.json" }
+        val slashIdx = path.indexOf('/')
+        if (slashIdx > 0) {
+            val firstSeg = path.substring(0, slashIdx)
+            val baseLast = base.trimEnd('/').substringAfterLast('/')
+            if (baseLast.equals(firstSeg, ignoreCase = true)) {
+                path = path.substring(slashIdx + 1)
+            }
+        }
         return base + path
     }
 
